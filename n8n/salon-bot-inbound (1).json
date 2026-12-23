@@ -237,6 +237,86 @@
       "id": "beb629f5-1e9b-4485-b63f-2ce2c0cf354c",
       "name": "Webhook (GET)",
       "webhookId": "41c51221-9714-4b0b-a6ce-2462aefd2430"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT tenant_id, salon_name FROM tenants\nWHERE active = true AND (ig_id = $1 OR page_id = $1);",
+        "options": {
+          "queryReplacement": "={{ [ $json.account_id ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        992,
+        272
+      ],
+      "id": "c22edbb1-f7e5-41db-a92d-980ab12552ac",
+      "name": "find salon",
+      "credentials": {
+        "postgres": {
+          "id": "6Ak34DQtzvreBI0Z",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO inbound_events (tenant_id, mid, payload)\nVALUES ($1, $2, $3::jsonb)\nON CONFLICT (tenant_id, mid) DO NOTHING\nRETURNING event_id;",
+        "options": {
+          "queryReplacement": "={{ [ $json.tenant_id, $('Filter').item.json.mid, JSON.stringify($('Filter').item.json) ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1216,
+        272
+      ],
+      "id": "57683802-c2dc-4bfe-b8a9-87fa27eae209",
+      "name": "save event",
+      "credentials": {
+        "postgres": {
+          "id": "6Ak34DQtzvreBI0Z",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e244fc3a-85da-45e0-8f01-cef796bebbbe",
+              "leftValue": "={{ $json.event_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1440,
+        272
+      ],
+      "id": "ae06cce8-460a-4dc4-8265-22de74eb64fc",
+      "name": "new message?"
     }
   ],
   "pinData": {},
@@ -331,6 +411,39 @@
           }
         ]
       ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "find salon",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "find salon": {
+      "main": [
+        [
+          {
+            "node": "save event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "save event": {
+      "main": [
+        [
+          {
+            "node": "new message?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -338,8 +451,9 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "498be6c1-0cbb-4372-a94d-c8f0c7bb06ad",
+  "versionId": "3b81ca42-14fc-4e44-aab7-4f13c137a3eb",
   "meta": {
+    "templateCredsSetupCompleted": true,
     "instanceId": "fb8a595a4c4f825d5c143c0d54b6b0e1068f2572f3f5c5a424ca2f2bb90de57f"
   },
   "nodeGroups": [],
