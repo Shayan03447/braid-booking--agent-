@@ -317,6 +317,29 @@
       ],
       "id": "ae06cce8-460a-4dc4-8265-22de74eb64fc",
       "name": "new message?"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO conversations (tenant_id, platform, psid)\nVALUES ($1, $2, $3)\nON CONFLICT (tenant_id, platform, psid)\nDO UPDATE SET updated_at = now()\nRETURNING conversation_id, state, stage;",
+        "options": {
+          "queryReplacement": "={{ [ $('find salon').item.json.tenant_id, $('Filter').item.json.platform, $('Filter').item.json.psid ] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1664,
+        272
+      ],
+      "id": "3390fb03-8053-4562-9785-a36db44507d2",
+      "name": "open conversation",
+      "credentials": {
+        "postgres": {
+          "id": "6Ak34DQtzvreBI0Z",
+          "name": "Postgres account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -444,6 +467,17 @@
           }
         ]
       ]
+    },
+    "new message?": {
+      "main": [
+        [
+          {
+            "node": "open conversation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -451,7 +485,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "3b81ca42-14fc-4e44-aab7-4f13c137a3eb",
+  "versionId": "f7d01c1b-1edf-4d3b-8237-3fbe4d996ec5",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "fb8a595a4c4f825d5c143c0d54b6b0e1068f2572f3f5c5a424ca2f2bb90de57f"
