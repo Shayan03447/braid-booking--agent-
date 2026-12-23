@@ -34,6 +34,10 @@ services:
       WEBHOOK_URL: ${WEBHOOK_URL:?Set WEBHOOK_URL in .env}
       GENERIC_TIMEZONE: UTC
       TZ: UTC
+      META_APP_SECRET: ${META_APP_SECRET:?Set META_APP_SECRET in .env}
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+
     ports:
       - "127.0.0.1:5679:5678"
     volumes:

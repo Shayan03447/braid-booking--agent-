@@ -1,0 +1,348 @@
+{
+  "name": "salon-bot-inbound",
+  "nodes": [
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a513ce05-0039-4ff5-93cf-b100d5973700",
+              "leftValue": "={{ $json.query['hub.verify_token'] }}",
+              "rightValue": "test-app-secret-123",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -128,
+        -32
+      ],
+      "id": "ced99b8a-4986-4d64-aebe-285593714b97",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "88f2cf70-a067-4fbd-aefb-98bef795d583",
+              "leftValue": "={{ $json.is_echo }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "52f31551-9da3-42ab-a8a0-4913a88d251c",
+              "leftValue": "={{ $json.text }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        768,
+        272
+      ],
+      "id": "94355acf-5bc1-43a6-88f4-48c60224145e",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\n\nconst raw = await this.helpers.getBinaryDataBuffer(0, 'data');\n\n\nconst received = $input.first().json.headers['x-hub-signature-256'] ?? '';\n\n\nconst expected = 'sha256=' + crypto.createHmac('sha256', $env.META_APP_SECRET).update(raw).digest('hex');\n\n\nconst valid = received === expected;\n\nreturn [{ json: { valid, body: valid ? JSON.parse(raw.toString('utf8')) : null } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -128,
+        304
+      ],
+      "id": "6b30e667-670d-4688-9b3b-86ae4709d9a9",
+      "name": "verify"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "61f46bdc-f1e2-48ba-ad17-e0e064bd59e9",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        96,
+        304
+      ],
+      "id": "1f8005ed-2ab5-4a0e-a4b3-7eb808dec442",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body;\nconst platform = body.object === 'instagram' ? 'instagram' : 'messenger';\nconst out = [];\n\nfor (const entry of body.entry ?? []) {\n  for (const event of entry.messaging ?? []) {\n    out.push({ json: {\n      platform,\n      account_id: entry.id,\n      psid: event.sender?.id,\n      mid: event.message?.mid,\n      text: event.message?.text,\n      is_echo: event.message?.is_echo === true,\n      timestamp: event.timestamp\n    }});\n  }\n}\n\nreturn out;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        272
+      ],
+      "id": "2d9861d9-817b-4465-9a3b-43797bb4186e",
+      "name": "normalize"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "ok",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        320,
+        208
+      ],
+      "id": "e3832c50-2143-4b12-8248-f67bb3cfc46b",
+      "name": "Respond ok"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "invalid signature",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        320,
+        400
+      ],
+      "id": "51a9eeb0-cca4-4df2-bdec-02b85250046c",
+      "name": "Respond 401"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "meta",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -384,
+        304
+      ],
+      "id": "c85b85d8-a76b-40b3-a05b-a612b07f4d16",
+      "name": "Webhook (post)",
+      "webhookId": "efd36ec6-7319-4de9-9839-7a4f64c99c5e"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "forbidden",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        96,
+        64
+      ],
+      "id": "60c75c77-6ae5-44a2-8aaf-4fb58b4c85cd",
+      "name": "Respond (403)"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.challenge'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        96,
+        -128
+      ],
+      "id": "289cc7b6-a74b-417c-9545-e46ce25e2f71",
+      "name": "Respond (ok)"
+    },
+    {
+      "parameters": {
+        "path": "meta",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        -352,
+        -32
+      ],
+      "id": "beb629f5-1e9b-4485-b63f-2ce2c0cf354c",
+      "name": "Webhook (GET)",
+      "webhookId": "41c51221-9714-4b0b-a6ce-2462aefd2430"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Respond (ok)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond (403)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "verify": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Respond ok",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "normalize": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond ok": {
+      "main": [
+        [
+          {
+            "node": "normalize",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook (post)": {
+      "main": [
+        [
+          {
+            "node": "verify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook (GET)": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "498be6c1-0cbb-4372-a94d-c8f0c7bb06ad",
+  "meta": {
+    "instanceId": "fb8a595a4c4f825d5c143c0d54b6b0e1068f2572f3f5c5a424ca2f2bb90de57f"
+  },
+  "nodeGroups": [],
+  "id": "zk8js2KILJmwpnSs",
+  "tags": []
+}
